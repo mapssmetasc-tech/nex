@@ -1,0 +1,20 @@
+import jwt from 'jsonwebtoken';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'change_me';
+
+export type JwtPayload = {
+  userId: string;
+  role: 'INDIVIDUAL' | 'BUSINESS_OWNER' | 'EMPLOYEE' | 'SUPER_ADMIN';
+};
+
+export function signJwt(payload: JwtPayload, expiresIn: string = '7d') {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn });
+}
+
+export function verifyJwt(token: string): JwtPayload | null {
+  try {
+    return jwt.verify(token, JWT_SECRET) as JwtPayload;
+  } catch {
+    return null;
+  }
+}
