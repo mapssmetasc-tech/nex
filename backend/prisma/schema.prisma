@@ -1,0 +1,292 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(INDIVIDUAL)
+  profileData  Json?
+  isVerified   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  companiesOwned Company[] @relation("CompanyOwner")
+  posts          Post[]
+  connectionsRequested Connection[] @relation("Requester")
+  connectionsReceived  Connection[] @relation("Receiver")
+  employeeRecords      Employee[]
+  endorsementsGiven    Endorsement[] @relation("Endorser")
+  endorsementsReceived Endorsement[] @relation("Endorsee")
+  recommendationsGiven Recommendation[] @relation("Recommender")
+  recommendationsReceived Recommendation[] @relation("Recommendee")
+  comments             Comment[]
+  likes                PostLike[]
+  reviews              Review[]
+  assignedTasks        ProjectTask[] @relation("TaskAssignee")
+  messagesSent         Message[]     @relation("MessagesSent")
+  messagesReceived     Message[]     @relation("MessagesReceived")
+  notifications        Notification[]
+  tokens               VerificationToken[]
+  jobApplications      JobApplication[]
+}
+
+enum UserRole {
+  INDIVIDUAL
+  BUSINESS_OWNER
+  EMPLOYEE
+  SUPER_ADMIN
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  owner       User     @relation("CompanyOwner", fields: [ownerId], references: [id])
+  ownerId     String
+  name        String
+  description String?
+  industry    String?
+  location    String?
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  employees   Employee[]
+  posts       Post[]
+  listings    BusinessListing?
+  crmContacts CrmContact[]
+  projects    Project[]
+  invoices    Invoice[]
+  jobs        Job[]
+}
+
+model Connection {
+  id          String   @id @default(cuid())
+  requester   User     @relation("Requester", fields: [requesterId], references: [id])
+  requesterId String
+  receiver    User     @relation("Receiver", fields: [receiverId], references: [id])
+  receiverId  String
+  status      ConnectionStatus @default(PENDING)
+  createdAt   DateTime @default(now())
+
+  @@unique([requesterId, receiverId])
+}
+
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model Post {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  company    Company? @relation(fields: [companyId], references: [id])
+  companyId  String?
+  content    String
+  mediaUrl   String?
+  likesCount Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  comments   Comment[]
+  likes      PostLike[]
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  post      Post     @relation(fields: [postId], references: [id])
+  postId    String
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model PostLike {
+  id      String @id @default(cuid())
+  post    Post   @relation(fields: [postId], references: [id])
+  postId  String
+  user    User   @relation(fields: [userId], references: [id])
+  userId  String
+
+  @@unique([postId, userId])
+}
+
+model BusinessListing {
+  id           String   @id @default(cuid())
+  company      Company  @relation(fields: [companyId], references: [id])
+  companyId    String   @unique
+  category     String
+  services     Json?
+  contactInfo  Json?
+  rating       Float    @default(0)
+  reviewsCount Int      @default(0)
+  location     String?
+  priceRange   String?
+  hours        Json?
+
+  reviews Review[]
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  listing    BusinessListing @relation(fields: [listingId], references: [id])
+  listingId  String
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+}
+
+model CrmContact {
+  id        String   @id @default(cuid())
+  company   Company  @relation(fields: [companyId], references: [id])
+  companyId String
+  name      String
+  email     String?
+  phone     String?
+  status    String?
+  source    String?
+  createdAt DateTime @default(now())
+
+  invoices  Invoice[]
+}
+
+model Employee {
+  id         String   @id @default(cuid())
+  company    Company  @relation(fields: [companyId], references: [id])
+  companyId  String
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  position   String?
+  department String?
+  hireDate   DateTime?
+  salary     Float?
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  company     Company  @relation(fields: [companyId], references: [id])
+  companyId   String
+  name        String
+  description String?
+  status      String   @default("planned")
+  startDate   DateTime?
+  endDate     DateTime?
+
+  tasks ProjectTask[]
+}
+
+model ProjectTask {
+  id          String   @id @default(cuid())
+  project     Project  @relation(fields: [projectId], references: [id])
+  projectId   String
+  title       String
+  assignee    User?    @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  assigneeId  String?
+  dueDate     DateTime?
+  status      String   @default("todo")
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  company   Company  @relation(fields: [companyId], references: [id])
+  companyId String
+  contact   CrmContact @relation(fields: [contactId], references: [id])
+  contactId String
+  amount    Float
+  status    String   @default("unpaid")
+  dueDate   DateTime?
+  createdAt DateTime @default(now())
+}
+
+model Endorsement {
+  id         String   @id @default(cuid())
+  endorser   User     @relation("Endorser", fields: [endorserId], references: [id])
+  endorserId String
+  endorsee   User     @relation("Endorsee", fields: [endorseeId], references: [id])
+  endorseeId String
+  skill      String
+  createdAt  DateTime @default(now())
+
+  @@unique([endorserId, endorseeId, skill])
+}
+
+model Recommendation {
+  id             String   @id @default(cuid())
+  recommender    User     @relation("Recommender", fields: [recommenderId], references: [id])
+  recommenderId  String
+  recommendee    User     @relation("Recommendee", fields: [recommendeeId], references: [id])
+  recommendeeId  String
+  text           String
+  createdAt      DateTime @default(now())
+}
+
+enum VerificationTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+model VerificationToken {
+  id        String                @id @default(cuid())
+  user      User                  @relation(fields: [userId], references: [id])
+  userId    String
+  type      VerificationTokenType
+  token     String                @unique
+  expiresAt DateTime
+  createdAt DateTime              @default(now())
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  sender     User     @relation("MessagesSent", fields: [senderId], references: [id])
+  senderId   String
+  receiver   User     @relation("MessagesReceived", fields: [receiverId], references: [id])
+  receiverId String
+  content    String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  type      String
+  data      Json?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  company     Company  @relation(fields: [companyId], references: [id])
+  companyId   String
+  title       String
+  description String?
+  location    String?
+  type        String?
+  createdAt   DateTime @default(now())
+
+  applications JobApplication[]
+}
+
+model JobApplication {
+  id          String   @id @default(cuid())
+  job         Job      @relation(fields: [jobId], references: [id])
+  jobId       String
+  applicant   User     @relation(fields: [applicantId], references: [id])
+  applicantId String
+  status      String   @default("pending")
+  resumeUrl   String?
+  createdAt   DateTime @default(now())
+}
