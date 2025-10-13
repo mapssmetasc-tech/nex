@@ -1,0 +1,28 @@
+{
+  "name": "social-business-network",
+  "version": "1.0.0",
+  "description": "Comprehensive Social Business Network Platform combining LinkedIn-style networking, Justdial-style business discovery, and complete business management tools",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server:dev\" \"npm run client:dev\"",
+    "server:dev": "cd server && npm run dev",
+    "client:dev": "cd client && npm run dev",
+    "build": "cd client && npm run build",
+    "start": "cd server && npm start",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+    "setup": "npm run install:all && npm run db:setup",
+    "db:setup": "cd server && npm run db:setup"
+  },
+  "keywords": [
+    "social-network",
+    "business-platform",
+    "crm",
+    "networking",
+    "saas"
+  ],
+  "author": "Social Business Network Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
